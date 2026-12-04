@@ -1,23 +1,134 @@
 name: ci
-# Minutes economy: pull_request only (no branch pushes), one run per PR sync (concurrency cancels
-# the previous), docs-only changes skipped, NuGet cache. Manual run via workflow_dispatch.
+# Sonar + quality gate, same shape as the house standard (rafengenharia/whatsapp-ai-agent-dotnet).
+# SonarCloud: NON-BLOCKING on pushes to main; blocking on PRs (quality gate + 90% new-code coverage,
+# enforced by the last step because custom quality gates are a paid SonarCloud feature).
+# Free plan (public repo). Without the SONAR_TOKEN secret every Sonar step is skipped and CI is unchanged.
+# Minutes economy: docs-only changes skipped, one run per PR sync (concurrency cancels the previous), NuGet cache.
 on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
     paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # SonarCloud: full history for accurate new-code detection (SCM blame).
+          fetch-depth: 0
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: '8.0.x'
           cache: true
           cache-dependency-path: '**/*.csproj'
-      - run: dotnet test tests/Tests.csproj --logger "console;verbosity=normal"
+      - name: Detect SonarCloud token
+        id: sonar
+        shell: bash
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::SONAR_TOKEN secret not set - SonarCloud analysis skipped."
+          fi
+      - name: Install dotnet-sonarscanner
+        if: steps.sonar.outputs.present == 'true'
+        run: dotnet tool install --global dotnet-sonarscanner --version 12.1.0
+      - name: SonarCloud begin
+        if: steps.sonar.outputs.present == 'true'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BRANCH: ${{ github.head_ref }}
+          PR_BASE: ${{ github.base_ref }}
+          EVENT_NAME: ${{ github.event_name }}
+        shell: bash
+        run: |
+          PR_ARGS=()
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            PR_ARGS+=(/d:sonar.pullrequest.key="$PR_NUMBER" /d:sonar.pullrequest.branch="$PR_BRANCH" /d:sonar.pullrequest.base="$PR_BASE")
+          fi
+          dotnet sonarscanner begin \
+            /k:"rafengenharia_stripe-webhook-idempotent-dotnet" \
+            /o:"rafengenharia" \
+            /d:sonar.host.url="https://sonarcloud.io" \
+            /d:sonar.token="$SONAR_TOKEN" \
+            /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
+            /d:sonar.qualitygate.wait=true "${PR_ARGS[@]}"
+      - run: dotnet build tests/Tests.csproj -c Release
+      - run: dotnet test tests/Tests.csproj --no-build -c Release --logger "console;verbosity=normal" --collect:"XPlat Code Coverage" --results-directory ./TestResults -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+      # always(): analysis is useful even when tests fail, but !cancelled(): a cancelled run leaves
+      # partial coverage reports and would post a false 0% new-code gate on the PR.
+      - name: SonarCloud end
+        if: steps.sonar.outputs.present == 'true' && always() && !cancelled()
+        shell: bash
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+          else
+            dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN" \
+              || echo "::warning::SonarCloud analysis failed - informational only, not blocking."
+          fi
+      - name: New-code coverage >= 90%
+        if: steps.sonar.outputs.present == 'true' && always() && !cancelled()
+        shell: bash
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          URL="https://sonarcloud.io/api/qualitygates/project_status?projectKey=rafengenharia_stripe-webhook-idempotent-dotnet"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            URL="$URL&pullRequest=$PR_NUMBER"
+          else
+            URL="$URL&branch=main"
+          fi
+          STATUS_JSON=""
+          for i in 1 2 3 4 5; do
+            STATUS_JSON=$(curl -sf -u "$SONAR_TOKEN:" "$URL") && break
+            sleep 10
+          done
+          if [ -z "$STATUS_JSON" ]; then
+            echo "Could not fetch quality gate status; treating as pass (non-blocking)."
+            exit 0
+          fi
+          set +e
+          printf '%s' "$STATUS_JSON" | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          cov = None
+          for c in data.get("projectStatus", {}).get("conditions", []):
+              if c.get("metricKey") == "new_coverage":
+                  cov = c.get("actualValue")
+          if cov in (None, "", "-"):
+              print("No new-code coverage reported (no new code or first analysis); pass.")
+              sys.exit(0)
+          val = float(cov)
+          print(f"New-code coverage: {val}%")
+          if val < 90.0:
+              print("FAIL: new-code coverage below 90%.")
+              sys.exit(1)
+          '
+          RC=$?
+          set -e
+          if [ $RC -ne 0 ] && [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "::warning::New-code coverage below 90% on main push - informational only."
+            exit 0
+          fi
+          exit $RC

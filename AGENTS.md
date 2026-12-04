@@ -1,0 +1,31 @@
+# AGENTS.md - Idempotent Stripe webhook (.NET 8)
+
+Sample code for an article by Ricardo Ferreira. Companion code for an idempotent Stripe webhook handler.
+
+Instructions for AI coding agents and reviewers working in this repository. Read before writing code.
+
+Order of authority: the central SDD skills (repo `rafengenharia/sdd-dotnet-skills`, folder `.ai/Skills/`, referenced below with the prefix `skills:`), then this README.
+
+Skills (central SDD skills, one folder per concern):
+- `skills:dotnet-architecture-guardian/` (references: domain-driven-design.md, vertical-slices-and-adrs.md, clean-code-gof.md, portable-sql.md, datetime-culture.md): DDD strategy and tactics, layers, ports, C# conventions, complexity bar, ANSI/ISO SQL, dates by local country culture with `TimeProvider`.
+- `skills:dotnet-quality-and-testing/` (references: testing-strategy.md, unit-testing-xunit.md): strategy, 90% coverage on new code, AAA, mock criteria.
+- `skills:dotnet-code-reviewer/` (references: review-process.md, copilot-verification.md, git-workflow.md, security-audit-observability.md): how work is reviewed and branched; anti-hallucination rules for AI output, VERIFIED / ASSUMED / BLOCKED notes in every PR.
+- `skills:dotnet-project-scaffolder/` (references: spec-workflow.md, configuration-options.md, dependency-management.md, twelve-factor.md, documentation-standards.md, logging-observability.md): spec workflow, Options pattern, dependency policy (Microsoft first), Twelve-Factor, documentation standards, safe logging.
+- `skills:dotnet-operations-specialist/` (references: resilience-security.md): retries with idempotency, dead-letter, circuit breaker.
+- `skills:dotnet-security-guardian/` (references: aspnetcore-hardening.md, authn-authz-csrf.md, data-protection-crypto-secrets.md, supply-chain-nuget.md, container-hardening.md, owasp-dotnet-checklist.md, sdl-and-threat-modeling.md, security-testing-and-reporting.md): application security aligned with Microsoft (SDL, ASP.NET Core, NuGet, containers) and OWASP. A change that touches HTTP endpoints, auth, secrets or dependencies carries a Security Report in the PR body.
+- `skills:sonarqube-governance/`: SonarQube metrics governance and quality gates.
+- `skills:privacy-compliance/` (references: lgpd-gdpr-us-comparison.md, pr-privacy-checklist.md, breach-notification.md): privacy engineering (LGPD, GDPR, US state laws). Engineering guidance, not legal advice.
+
+Standing rules (from the owner): .NET only; Microsoft libraries or the longest-lived ones first; coverage 90% on new code (SonarCloud, checked on every PR); SQL ANSI/ISO with no vendor lock-in; dates and times by local country culture, never server date (use `TimeProvider`); logs follow Microsoft practices and never contain sensitive user data; infrastructure-agnostic, Twelve-Factor; documentation to market standards; every claim about an API or library verified against official docs; branches and PRs, never straight to main.
+
+## Skills apply to all projects
+Rule from the project owner (2026-11-27): every skill applies to all current and future projects. The skills live centrally in `rafengenharia/sdd-dotnet-skills` (`.ai/Skills/`); skill changes are made in the central repo.
+
+## Language rule (owner decision, 2026-12-02)
+English for source code, identifiers, test names, comments, commit and PR titles and bodies, and docs. Customer-facing text, if any, comes from a per-language catalog, never hardcoded.
+
+## Build and test
+```
+dotnet test tests/Tests.csproj --collect:"XPlat Code Coverage"
+```
+CI (`.github/workflows/ci.yml`) runs the same tests plus SonarCloud: the quality gate blocks the merge on pull requests, and new-code coverage must be at least 90%. On pushes to main Sonar is informational only.
