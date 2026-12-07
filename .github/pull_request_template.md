@@ -1,7 +1,7 @@
 ## What and why
 Spec, issue or ADR this implements:
 
-## Skills checklist (skills centrais: rafengenharia/sdd-dotnet-skills, .ai/Skills/). Mark each item or write "n/a" with a reason.
+## Skills checklist (skills centrais: project SDD skills repo, .ai/Skills/). Mark each item or write "n/a" with a reason.
 - [ ] architecture-guardian: dependencies point inward, providers only behind ports, no pattern without a stated problem (problem -> pattern, Refactoring.Guru entry)
 - [ ] clean-code-gof: names say intent, methods small (complexity <= 10), no `!` suppression, CancellationToken on async, format and 0 warnings
 - [ ] review-process: diff matches the spec, nothing beyond it; new behavior has tests that fail without the change; structure-only and behavior changes are not mixed

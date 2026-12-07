@@ -4,7 +4,7 @@ Sample code for an article by Ricardo Ferreira. Companion code for an idempotent
 
 Instructions for AI coding agents and reviewers working in this repository. Read before writing code.
 
-Order of authority: the central SDD skills (repo `rafengenharia/sdd-dotnet-skills`, folder `.ai/Skills/`, referenced below with the prefix `skills:`), then this README.
+Order of authority: the central SDD skills (project SDD skills repo, folder `.ai/Skills/`, referenced below with the prefix `skills:`), then this README.
 
 Skills (central SDD skills, one folder per concern):
 - `skills:dotnet-architecture-guardian/` (references: domain-driven-design.md, vertical-slices-and-adrs.md, clean-code-gof.md, portable-sql.md, datetime-culture.md): DDD strategy and tactics, layers, ports, C# conventions, complexity bar, ANSI/ISO SQL, dates by local country culture with `TimeProvider`.
@@ -19,7 +19,7 @@ Skills (central SDD skills, one folder per concern):
 Standing rules (from the owner): .NET only; Microsoft libraries or the longest-lived ones first; coverage 90% on new code (SonarCloud, checked on every PR); SQL ANSI/ISO with no vendor lock-in; dates and times by local country culture, never server date (use `TimeProvider`); logs follow Microsoft practices and never contain sensitive user data; infrastructure-agnostic, Twelve-Factor; documentation to market standards; every claim about an API or library verified against official docs; branches and PRs, never straight to main.
 
 ## Skills apply to all projects
-Rule from the project owner (2026-11-27): every skill applies to all current and future projects. The skills live centrally in `rafengenharia/sdd-dotnet-skills` (`.ai/Skills/`); skill changes are made in the central repo.
+Rule from the project owner (2026-11-27): every skill applies to all current and future projects. The skills live centrally in the project SDD skills repo (`.ai/Skills/`); skill changes are made in the central repo.
 
 ## Language rule (owner decision, 2026-12-02)
 English for source code, identifiers, test names, comments, commit and PR titles and bodies, and docs. Customer-facing text, if any, comes from a per-language catalog, never hardcoded.
