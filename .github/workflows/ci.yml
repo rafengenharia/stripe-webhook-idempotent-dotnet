@@ -1,5 +1,5 @@
 name: ci
-# Sonar + quality gate, same shape as the house standard (rafengenharia/whatsapp-ai-agent-dotnet).
+# Sonar + quality gate, same shape as the project house standard.
 # SonarCloud: NON-BLOCKING on pushes to main; blocking on PRs (quality gate + 90% new-code coverage,
 # enforced by the last step because custom quality gates are a paid SonarCloud feature).
 # Free plan (public repo). Without the SONAR_TOKEN secret every Sonar step is skipped and CI is unchanged.
