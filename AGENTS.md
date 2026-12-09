@@ -1,4 +1,4 @@
-# AGENTS.md - Idempotent Stripe webhook (.NET 8)
+# AGENTS.md - Idempotent Stripe webhook (.NET 10)
 
 Sample code for an article by Ricardo Ferreira. Companion code for an idempotent Stripe webhook handler.
 
