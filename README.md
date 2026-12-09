@@ -10,6 +10,6 @@ License: MIT, see [LICENSE](LICENSE). Copyright (c) 2026 Ricardo Ferreira.
 
 ## Skills e padrões / Engineering standards
 
-Este projeto segue as skills centrais SDD .NET: repositório de skills SDD do projeto, pasta `.ai/Skills/`. As mudanças de skill são feitas no repositório central.
+Este projeto segue as skills centrais SDD .NET: repositório central privado, separado deste, pasta `.ai/Skills/` (não existe neste repositório). As mudanças de skill são feitas no repositório central.
 
-This project follows the central SDD .NET skills: project SDD skills repository, folder `.ai/Skills/`. Skill changes are made in the central repo.
+This project follows the central SDD .NET skills: private central repository, separate from this one, folder `.ai/Skills/` (not present in this repo). Skill changes are made in the central repo.
