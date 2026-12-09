@@ -1,4 +1,6 @@
-# Idempotent Stripe webhook in .NET 8
+# Idempotent Stripe webhook in .NET 10
+
+> **Warning (2026-12-08):** the companion article describes the .NET 8 version of this code. The repository now targets .NET 10 (LTS); the last .NET 8 commit is `d0c5121`.
 Companion code for the article. Run: `dotnet run --project src` with `Stripe__WebhookSecret=whsec_...`,
 then `stripe listen --forward-to localhost:5000/stripe/webhook` and `stripe trigger invoice.paid`.
 Send the same event twice (`stripe events resend evt_...`): PaidInvoices must stay at 1.
