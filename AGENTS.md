@@ -1,14 +1,10 @@
 # AGENTS.md - Idempotent Stripe webhook (.NET 10)
 
-
 Sample code for an article by Ricardo Ferreira. Companion code for an idempotent Stripe webhook handler.
-
 
 Instructions for AI coding agents and reviewers working in this repository. Read before writing code.
 
-
 Order of authority: the central SDD skills (a separate private central repository, folder `.ai/Skills/` there, not in this repo; referenced below with the prefix `skills:`), then this README.
-
 
 Skills (central SDD skills, one folder per concern):
 - `skills:dotnet-architecture-guardian/` (references: domain-driven-design.md, vertical-slices-and-adrs.md, clean-code-gof.md, portable-sql.md, datetime-culture.md): DDD strategy and tactics, layers, ports, C# conventions, complexity bar, ANSI/ISO SQL, dates by local country culture with `TimeProvider`.
@@ -20,31 +16,10 @@ Skills (central SDD skills, one folder per concern):
 - `skills:sonarqube-governance/`: SonarQube metrics governance and quality gates.
 - `skills:privacy-compliance/` (references: lgpd-gdpr-us-comparison.md, pr-privacy-checklist.md, breach-notification.md): privacy engineering (LGPD, GDPR, US state laws). Engineering guidance, not legal advice.
 
-
 Standing rules (from the owner): .NET only; Microsoft libraries or the longest-lived ones first; coverage 90% on new code (measured by SonarCloud when the `SONAR_TOKEN` secret is configured; see Build and test); SQL ANSI/ISO with no vendor lock-in; dates and times by local country culture, never server date (use `TimeProvider`); logs follow Microsoft practices and never contain sensitive user data; infrastructure-agnostic, Twelve-Factor; documentation to market standards; every claim about an API or library verified against official docs; branches and PRs, never straight to main.
-
 
 ## Skills apply to all projects
 Rule from the project owner (2026-11-27): every skill applies to all current and future projects. The skills live centrally in a separate private central repository (`.ai/Skills/`); skill changes are made in the central repo.
 
-
 ## Language rule (owner decision, 2026-12-02)
 English for source code, identifiers, test names, comments, commit and PR titles and bodies, and docs. Customer-facing text, if any, comes from a per-language catalog, never hardcoded.
-
-
-## Build and test
-```
-dotnet test tests/Tests.csproj --collect:"XPlat Code Coverage"
-```
-CI (`.github/workflows/ci.yml`) runs the same tests plus SonarCloud: the Sonar steps run only when the `SONAR_TOKEN` secret is configured; without it they are skipped and CI does not check the quality gate or new-code coverage. When the secret is set, the quality gate and 90% new-code coverage fail the check on pull requests; if the gate status cannot be fetched the step passes without blocking. On pushes to main Sonar is informational only. Merge protection depends on the repository branch settings requiring the CI check.
-## The eight working rules (owner, 2026-12-29)
-
-1. Triple check only for new scope or high risk; a correction inside an approved scope goes straight in, with its test.
-2. A task arrives complete: skill excerpt, data contract, one example, acceptance criteria, and the commands to run.
-3. One blocking check command per repo - `bash tools/skills-gate.sh` plus this repo's test command. That is the CI while
-   Actions is off; no other green counts.
-4. A slice is up to 2 hours, 400 changed lines, 3 files; at most two slices in review per repo.
-5. Every slice has a named reviewer; a small slice gets an answer within 30 minutes; the author never approves their own.
-6. A defect that escapes: revert first, then block new slices in that repo until the cause is fixed and a test proves it.
-7. Every screen change carries an integration test against the real contract, not a mock of it.
-8. Measure per slice: time spent, first-pass approval, escaped defects. A pace claim without them is a guess.
