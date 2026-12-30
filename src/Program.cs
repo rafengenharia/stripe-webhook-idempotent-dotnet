@@ -63,6 +63,9 @@ app.MapPost("/stripe/webhook", async (HttpRequest req, AppDb db, IEventHandler h
     }
     catch (DbUpdateException)
     {
+        // The failed insert aborted the transaction: roll it back before asking the database again. Postgres refuses
+        // further statements in an aborted transaction, which would turn this duplicate path into a 500.
+        await tx.RollbackAsync();
         db.ChangeTracker.Clear();
         if (await db.ProcessedEvents.AsNoTracking().AnyAsync(e => e.Id == stripeEvent.Id))
             return Results.Ok();       // duplicate: a concurrent delivery won the race
