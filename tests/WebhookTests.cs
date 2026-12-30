@@ -52,6 +52,23 @@ public class WebhookTests : IDisposable
     }
 
     [Fact]
+    public async Task Webhook_TwoSimultaneousDeliveries_ProcessedOnce()
+    {
+        // Stripe can deliver the same event twice at the same time, not only one after the other. Both requests are
+        // signed and sent before either is awaited, so the second one cannot rely on the first one having finished:
+        // the guarantee has to come from the insert of the event id and the work sharing one transaction.
+        var c = _factory.CreateClient();
+        var json = EventJson("evt_concurrent");
+        var first = c.SendAsync(Signed(json));
+        var second = c.SendAsync(Signed(json));
+
+        var responses = await Task.WhenAll(first, second);
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        Assert.Equal(1, PaidInvoices());
+    }
+
+    [Fact]
     public async Task Webhook_DifferentEvents_BothProcessed()
     {
         var c = _factory.CreateClient();
